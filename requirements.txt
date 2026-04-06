@@ -1,0 +1,29 @@
+# ---------------------------------------------------------------------------
+# Do NOT install packages into conda (base). Create a dedicated env instead.
+# ---------------------------------------------------------------------------
+#
+# Frame pipeline (ffmpeg only; stdlib Python):
+#   conda create -n frame_pipeline python=3.11
+#   conda activate frame_pipeline
+#   conda install -c conda-forge ffmpeg
+#
+# bipartite_frame_pipeline.py — stdlib only; no pip deps.
+#
+# bipartite_frame_pipeline_v2.py — same as v1 (conda-forge ffmpeg + ffprobe on PATH;
+#   stdlib only; no pip deps). Default output: utility/processed_output_v2/<action>/...
+#
+# Pose JSON augmentation (augment_limu_train.py) — needs numpy:
+#   conda create -n limu_aug python=3.11
+#   conda activate limu_aug
+#   conda install -c conda-forge numpy
+#   # or: pip install numpy   (only while limu_aug is active, never in base)
+#
+# Run from repo root (utility sibling to YOLO11pose):
+#   python utility/augment_limu_train.py --help
+#
+# Default dataset paths: YOLO11pose/dataset -> utility/processed_output (bipartite v1)
+#   or utility/processed_output_v2 (bipartite v2);
+#   LIMU_json_processed -> LIMU_json_processed_aug (augment).
+# ---------------------------------------------------------------------------
+
+numpy>=1.24

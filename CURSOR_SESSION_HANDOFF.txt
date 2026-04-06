@@ -1,0 +1,101 @@
+================================================================================
+CURSOR / NEXT SESSION HANDOFF — Bipartite frame pipeline (utility/)
+================================================================================
+Last context: User runs from Windows; may use Cursor SSH/remote. FFmpeg often
+not on PATH in integrated terminal even if it works in desktop CMD.
+
+--------------------------------------------------------------------------------
+WHAT WE BUILT
+--------------------------------------------------------------------------------
+Script: utility/bipartite_frame_pipeline.py
+
+Purpose: For each .mp4 under the dataset tree, extract 30 evenly spaced JPG
+frames from the first half of the video and 30 from the second half (using
+ffprobe duration D, M=D/2, S=D-M, R=30/M, ffmpeg fps filter + -vframes 30,
+-ss after -i, -an on all ffmpeg). Then re-encode two 15 fps H.264 clips
+(libx264, yuv420p, -fps_mode cfr) into f3_videos/.
+
+Default input:  <repo_root>/YOLO11pose/dataset  (recursive .mp4 scan)
+Default output: <repo_root>/utility/processed_output/
+
+Per-video output layout:
+  processed_<sanitized_relative_path_stem>/
+    f1_frames/     — 30 JPG (first half)
+    f2_frames/     — 30 JPG (second half)
+    f3_videos/     — first_half_30.mp4, second_half_30.mp4
+
+If either extraction yields != 30 JPG, that video skips synthesis (logged).
+
+Dependencies: Python 3.11+ stdlib only. Requires ffmpeg AND ffprobe (no runtime
+pip install in script).
+
+--------------------------------------------------------------------------------
+CONDA (DO NOT USE base FOR NEW DEPS)
+--------------------------------------------------------------------------------
+Recommended env name: frame_pipeline
+
+  conda create -n frame_pipeline python=3.11 -y
+  conda activate frame_pipeline
+  conda install -c conda-forge ffmpeg -y
+
+If that install rolls back with gdk-pixbuf / UnicodeDecodeError (seen on some
+Japanese-locale Windows), keep frame_pipeline as Python-only and rely on
+system FFmpeg on PATH (see FFMPEG NOT FOUND) or --ffmpeg/--ffprobe.
+
+If conda activate fails in PowerShell with a secondary Invoke-Expression error,
+that often happens when the env name does not exist yet — create it first.
+
+--------------------------------------------------------------------------------
+FFMPEG NOT FOUND IN CURSOR TERMINAL (COMMON)
+--------------------------------------------------------------------------------
+Integrated / SSH terminals may have a smaller PATH than desktop CMD. Symptom:
+  where.exe ffmpeg   → not found
+  ffmpeg -version    → fails
+
+Fixes (any one):
+  A) Install ffmpeg into the active conda env (see above).
+  B) Temporarily prepend PATH in the same terminal:
+       $env:Path = "C:\FFmpeg\bin;" + $env:Path
+     (adjust if FFmpeg lives elsewhere)
+  C) Pass full paths to the script:
+       python utility/bipartite_frame_pipeline.py `
+         --ffmpeg "C:\FFmpeg\bin\ffmpeg.exe" `
+         --ffprobe "C:\FFmpeg\bin\ffprobe.exe"
+
+Permanent: Add FFmpeg bin directory to Windows User or System PATH, then
+restart Cursor (and reconnect SSH if applicable).
+
+--------------------------------------------------------------------------------
+HOW TO RUN (from repo root: parent of both utility/ and YOLO11pose/)
+--------------------------------------------------------------------------------
+  conda activate frame_pipeline
+  python utility/bipartite_frame_pipeline.py
+
+Optional overrides:
+  python utility/bipartite_frame_pipeline.py "D:\path\to\dataset" --output-root "D:\out"
+  python utility/bipartite_frame_pipeline.py -v
+
+Other file: utility/requirements.txt — notes no pip deps; conda-forge ffmpeg.
+
+--------------------------------------------------------------------------------
+REPO LAYOUT ASSUMPTION
+--------------------------------------------------------------------------------
+utility/bipartite_frame_pipeline.py resolves repo root as parent of utility/:
+  repo_root = Path(__file__).resolve().parent.parent
+So YOLO11pose must sit next to utility/ (sibling folders). Create
+YOLO11pose/dataset/ and place .mp4 files there if missing.
+
+--------------------------------------------------------------------------------
+FOR THE NEXT AGENT
+--------------------------------------------------------------------------------
+- Extend or debug: start by reading utility/bipartite_frame_pipeline.py.
+- If user reports ffmpeg errors, check PATH in the SAME terminal they use for
+  Python; prefer conda-forge ffmpeg in frame_pipeline or --ffmpeg/--ffprobe.
+- Original spec also mentioned folder1..folder9; current code uses a single
+  dataset root (default YOLO11pose/dataset). Revert or dual-mode only if user
+  asks.
+- Canonical script is only utility/bipartite_frame_pipeline.py. Non-canonical
+  stubs that lived at repo root or under GitHub/utility/ were removed; do not
+  resurrect them.
+
+================================================================================
